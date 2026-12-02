@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ballot Box – Online Voting</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF1F4;--paper:#FFFFFF;--ink:#14213D;--mute:#5B6678;--line:#CBD3DE;--mark:#1D4ED8;--ok:#0F766E;--bad:#B42318;--bar:#C9D6F5;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1420;--paper:#17202F;--ink:#E8EDF6;--mute:#9AA6BA;--line:#2C3850;--mark:#7DA2FF;--ok:#4FD1C0;--bad:#FF8A7A;--bar:#27386B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1420;--paper:#17202F;--ink:#E8EDF6;--mute:#9AA6BA;--line:#2C3850;--mark:#7DA2FF;--ok:#4FD1C0;--bad:#FF8A7A;--bar:#27386B;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.brand{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em}
+.who{font-size:14px;color:var(--mute);text-align:right}
+.who button{margin-left:8px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:20px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 14px;font:600 15px "Public Sans",sans-serif;color:var(--mute);cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--mark)}
+.sheet{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:20px}
+h1{font:800 26px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.015em}
+h2{font:600 18px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 10px}
+p{margin:0 0 12px}.mute{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:6px}
+input:focus-visible,button:focus-visible,.opt:focus-within{outline:3px solid var(--mark);outline-offset:2px}
+.btn{font:600 15px "Public Sans",sans-serif;padding:11px 18px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;color:var(--mark);font:600 14px "Public Sans",sans-serif;cursor:pointer;padding:0;text-decoration:underline}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.opt{display:flex;gap:14px;align-items:center;padding:14px;border:1.5px solid var(--line);border-radius:6px;margin-bottom:10px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--mark);background:var(--bg)}
+.opt input{position:absolute;opacity:0}
+.bubble{flex:none;width:28px;height:28px;border:2.5px solid var(--ink);border-radius:50%;display:grid;place-items:center}
+.opt input:checked+.bubble{background:var(--mark);border-color:var(--mark)}
+.opt input:checked+.bubble::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--paper)}
+.opt b{display:block;font-weight:600}.opt span.mute{display:block}
+.receipt{font:600 26px/1 "Bricolage Grotesque",monospace;letter-spacing:.12em;padding:14px;border:2px dashed var(--ok);color:var(--ok);border-radius:6px;text-align:center;margin:12px 0}
+.msg{padding:10px 12px;border-radius:6px;border:1.5px solid var(--line);margin-bottom:12px;font-size:14px}
+.msg.err{border-color:var(--bad);color:var(--bad)}.msg.ok{border-color:var(--ok);color:var(--ok)}
+.res{margin-bottom:14px}.res .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.track{height:22px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:var(--bar);border-right:4px solid var(--mark);transition:width .5s}
+.res.win .fill{background:var(--mark)}
+.stats{display:flex;gap:24px;margin:8px 0 18px}.stats div{font-size:13px;color:var(--mute)}.stats strong{display:block;font:800 28px/1 "Bricolage Grotesque",sans-serif;color:var(--ink)}
+.cand{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1.5px solid var(--ok);color:var(--ok)}.tag.off{border-color:var(--bad);color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand">Ballot Box</div><div class="who" id="who"></div></header>
+  <nav role="tablist" id="tabs"></nav>
+  <main id="app"></main>
+</div>
+<script>
+const KEY="ballotbox-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ADMIN_PIN="1234";
+function seed(){return{title:"Community Garden Committee Chair",desc:"Choose one candidate. Your vote is final once cast.",open:true,hideLive:false,
+ cands:[{id:"c1",name:"Amara Okafor",bio:"Runs the seed swap and wants a shared tool shed."},{id:"c2",name:"Daniel Reyes",bio:"Retired engineer planning a rainwater system."},{id:"c3",name:"Priya Nair",bio:"Organizes weekend workshops for new gardeners."}],votes:{},voters:{}};}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!Array.isArray(S.cands))S=seed();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let tab="vote",me=null,pick=null,step="ballot",admin=false,note=null,verifyNote=null;
+const total=()=>Object.values(S.votes).reduce((a,b)=>a+b,0);
+const code=()=>{const a=new Uint8Array(8);crypto.getRandomValues(a);return Array.from(a,x=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[x%31]).join("")};
+
+function render(){
+  $("who").innerHTML=me?`${esc(me.name)} <button class="link" data-act="signout">Sign out</button>`:"Not signed in";
+  $("tabs").innerHTML=["vote","results","admin"].map(t=>`<button role="tab" aria-selected="${tab===t}" data-tab="${t}">${{vote:"Vote",results:"Results",admin:"Admin"}[t]}</button>`).join("");
+  $("app").innerHTML=tab==="vote"?voteView():tab==="results"?resultsView():adminView();
+}
+function head(){return `<h1>${esc(S.title)}</h1><p class="mute">${esc(S.desc)} <span class="tag ${S.open?"":"off"}">${S.open?"Voting open":"Voting closed"}</span></p>`}
+function noteHtml(){const n=note;note=null;return n?`<div class="msg ${n.t}" role="alert">${esc(n.m)}</div>`:""}
+
+function voteView(){
+  let h=`<div class="sheet">${head()}${noteHtml()}`;
+  if(!S.open)return h+`<p>This election is closed. See the Results tab for the final count.</p></div>`;
+  if(!me)return h+`<label for="nm">Full name</label><input type="text" id="nm" autocomplete="name">
+   <label for="vid">Voter ID</label><input type="text" id="vid" autocomplete="off" placeholder="Choose or enter your ID, e.g. RG-2041">
+   <p class="mute" style="margin-top:8px">Each voter ID can cast one ballot. Demo app: any ID works, and data stays in this browser.</p>
+   <div class="row"><button class="btn" data-act="signin">Continue to ballot</button></div></div>`;
+  const rec=S.voters[me.id];
+  if(rec)return h+`<h2>Your ballot is recorded</h2><p>Keep this receipt. You can check it on the Results tab to confirm your vote was counted. It doesn’t reveal who you voted for.</p><div class="receipt">${esc(rec.receipt)}</div></div>`;
+  if(!S.cands.length)return h+`<p>No candidates have been added yet.</p></div>`;
+  if(step==="confirm"){const c=S.cands.find(x=>x.id===pick);
+    return h+`<h2>Confirm your ballot</h2><p>You are voting for <b>${esc(c.name)}</b>. You can’t change your vote after this.</p><div class="row"><button class="btn" data-act="cast">Cast final ballot</button><button class="btn alt" data-act="back">Change selection</button></div></div>`;}
+  h+=`<h2>Mark one candidate</h2><form onsubmit="return false">`+S.cands.map(c=>`<label class="opt"><input type="radio" name="c" value="${esc(c.id)}" ${pick===c.id?"checked":""}><span class="bubble"></span><span><b>${esc(c.name)}</b><span class="mute">${esc(c.bio)}</span></span></label>`).join("")+`</form><div class="row"><button class="btn" data-act="review" ${pick?"":"disabled"} id="rv">Review ballot</button></div></div>`;
+  return h;
+}
+
+function resultsView(){
+  const t=total(),turn=Object.keys(S.voters).length;
+  let h=`<div class="sheet">${head()}${noteHtml()}`;
+  if(S.hideLive&&S.open)h+=`<p>Results stay hidden until an administrator closes the election.</p>`;
+  else{
+    const max=Math.max(0,...S.cands.map(c=>S.votes[c.id]||0));
+    h+=`<div class="stats"><div><strong>${t}</strong>ballots cast</div><div><strong>${S.cands.length}</strong>candidates</div></div>`;
+    h+=[...S.cands].sort((a,b)=>(S.votes[b.id]||0)-(S.votes[a.id]||0)).map(c=>{const v=S.votes[c.id]||0,p=t?Math.round(v/t*100):0;
+      return `<div class="res ${!S.open&&v===max&&v>0?"win":""}"><div class="top"><span>${esc(c.name)}${!S.open&&v===max&&v>0?" (winner)":""}</span><span>${v} · ${p}%</span></div><div class="track"><div class="fill" style="width:${p}%"></div></div></div>`}).join("")||`<p>No candidates yet.</p>`;
+  }
+  h+=`<h2 style="margin-top:20px">Check a receipt</h2><div style="display:flex;gap:8px"><input type="text" id="rc" placeholder="Receipt code" autocomplete="off" aria-label="Receipt code"><button class="btn" data-act="verify">Check</button></div>`;
+  if(verifyNote)h+=`<div class="msg ${verifyNote.t}" style="margin-top:10px">${esc(verifyNote.m)}</div>`;
+  return h+`</div>`;
+}
+
+function adminView(){
+  if(!admin)return `<div class="sheet"><h1>Administrator</h1>${noteHtml()}<label for="pin">Admin PIN</label><input type="password" id="pin" inputmode="numeric" autocomplete="off"><p class="mute" style="margin-top:8px">Demo PIN: 1234</p><div class="row"><button class="btn" data-act="login">Unlock</button></div></div>`;
+  const locked=total()>0;
+  return `<div class="sheet"><h1>Administrator</h1>${noteHtml()}
+  <label for="tt">Election title</label><input type="text" id="tt" value="${esc(S.title)}">
+  <div class="row"><button class="btn alt" data-act="title">Save title</button></div>
+  <h2 style="margin-top:24px">Status</h2>
+  <div class="row" style="margin-top:0"><button class="btn ${S.open?"danger":""}" data-act="toggle">${S.open?"Close election":"Reopen election"}</button>
+  <button class="btn alt" data-act="hide">${S.hideLive?"Show live results":"Hide results until closed"}</button></div>
+  <h2 style="margin-top:24px">Candidates</h2>
+  ${S.cands.map(c=>`<div class="cand"><span><b>${esc(c.name)}</b><br><span class="mute">${esc(c.bio)}</span></span><button class="link" data-act="del" data-id="${esc(c.id)}" ${locked?"disabled":""}>Remove</button></div>`).join("")}
+  ${locked?`<p class="mute" style="margin-top:8px">Candidates are locked once ballots have been cast.</p>`:""}
+  <label for="cn">Add candidate</label><input type="text" id="cn" placeholder="Name"><label for="cb">Short bio</label><input type="text" id="cb">
+  <div class="row"><button class="btn" data-act="add" ${locked?"disabled":""}>Add candidate</button></div>
+  <h2 style="margin-top:24px">Reset</h2><p class="mute">Clears all ballots and voters. This can’t be undone.</p>
+  <div class="row" style="margin-top:0"><button class="btn danger" data-act="reset">Reset election</button><button class="btn alt" data-act="lock">Lock admin</button></div></div>`;
+}
+
+document.addEventListener("click",e=>{
+  const tb=e.target.closest("[data-tab]");if(tb){tab=tb.dataset.tab;verifyNote=null;render();return}
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+  if(a==="signin"){const n=$("nm").value.trim(),id=$("vid").value.trim().toLowerCase();
+    if(!n||!id){note={t:"err",m:"Enter your name and voter ID to continue."}}else{me={name:n,id};pick=null;step="ballot"}}
+  else if(a==="signout"){me=null;pick=null;step="ballot"}
+  else if(a==="review"){if(pick)step="confirm"}
+  else if(a==="back"){step="ballot"}
+  else if(a==="cast"){
+    if(!S.open||S.voters[me.id]||!S.cands.some(c=>c.id===pick)){note={t:"err",m:"This ballot can’t be cast."}}
+    else{S.votes[pick]=(S.votes[pick]||0)+1;S.voters[me.id]={receipt:code(),at:Date.now()};save();step="ballot";pick=null}}
+  else if(a==="verify"){const v=$("rc").value.trim().toUpperCase();
+    verifyNote=!v?{t:"err",m:"Enter a receipt code."}:Object.values(S.voters).some(x=>x.receipt===v)?{t:"ok",m:"Receipt found. Your ballot was counted."}:{t:"err",m:"No ballot matches that receipt code."}}
+  else if(a==="login"){if($("pin").value===ADMIN_PIN)admin=true;else note={t:"err",m:"Incorrect PIN."}}
+  else if(a==="lock"){admin=false}
+  else if(a==="title"){const v=$("tt").value.trim();if(v){S.title=v;save();note={t:"ok",m:"Title saved."}}}
+  else if(a==="toggle"){S.open=!S.open;save()}
+  else if(a==="hide"){S.hideLive=!S.hideLive;save()}
+  else if(a==="add"){const n=$("cn").value.trim();if(!n)note={t:"err",m:"Enter a candidate name."};else{S.cands.push({id:"c"+Date.now(),name:n,bio:$("cb").value.trim()});save();note={t:"ok",m:"Candidate added."}}}
+  else if(a==="del"){S.cands=S.cands.filter(c=>c.id!==b.dataset.id);save()}
+  else if(a==="reset"){if(confirm("Clear all ballots and voters?")){S.votes={};S.voters={};save();pick=null;step="ballot";note={t:"ok",m:"Election reset."}}}
+  render();
+});
+document.addEventListener("change",e=>{if(e.target.name==="c"){pick=e.target.value;const r=$("rv");if(r)r.disabled=false}});
+render();
+</script>
+</body>
+</html>
